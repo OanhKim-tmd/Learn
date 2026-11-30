@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.claude/settings.local.json
+# Raw lecture PDFs (not code; slides used by the app are already in app/subjects/*/slides)
+*.pdf

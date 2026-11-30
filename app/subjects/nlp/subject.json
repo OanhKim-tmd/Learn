@@ -1,0 +1,1 @@
+{"id":"nlp","title":"Natural Language Processing","emoji":"💬","color":"pink","tagline":"From n-grams to Transformers, BERT, RAG and chatbots.","code":"python","order":["course-intro","nlp-intro","prob","ngram","perceptron","logreg","embeddings","neuralnets","sequence","transformers","bert","finetuning","rag","dialogue"]}

@@ -1,0 +1,19 @@
+# Tiến độ (Progress log)
+
+> File này được cập nhật mỗi lần làm thêm việc. Làm tới đâu ghi tới đó.
+
+## Trạng thái hiện tại
+- 🌐 Trang web: https://oanhkim-tmd.github.io/Learn/
+- 📦 Repo: https://github.com/OanhKim-tmd/Learn
+
+## Đã làm
+### 2026-11-30
+- [x] App học "Cozy Campus" (HTML/JS tĩnh + `server.py` chạy code Python/SQL)
+- [x] Môn **NLP**: 14 bài (L1a → L10b), có slide ảnh
+- [x] Môn **Advanced Databases (ADB)**: 9 bài (L0 → L7) + bộ đề paper
+- [x] Thêm chế độ tĩnh: `tools/build_index.py` tạo `subjects/index.json` để app chạy trên GitHub Pages
+- [x] Tạo repo GitHub `Learn`, đẩy toàn bộ code lên
+- [x] Bật GitHub Pages (tự deploy thư mục `app/` qua GitHub Actions mỗi lần push lên `main`)
+
+## Đang làm / Chưa làm
+- [ ] Chạy code (Python/SQL) trên bản online — hiện chỉ chạy được khi mở local bằng `python3 server.py`

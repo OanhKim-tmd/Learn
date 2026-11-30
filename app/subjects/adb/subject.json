@@ -1,0 +1,1 @@
+{"id": "adb", "title": "Advanced Databases", "emoji": "🗄️", "color": "sky", "tagline": "SQL, indexes, transactions, replication, NoSQL and big data.", "code": "sql", "order": ["adb-intro", "sql-queries", "views-procs", "indexing", "partitioning", "tx-repl", "complex-types", "nosql", "bigdata"], "focus": "code"}
