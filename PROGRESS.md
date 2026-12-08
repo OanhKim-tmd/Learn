@@ -20,3 +20,4 @@
 
 ### 2026-12-08
 - [x] Môn **Computer Vision (CV)**: đọc 8 slide, soạn `CV/CV_ORAL_TEST.md` – bộ câu hỏi vấn đáp 4 tầng (cơ bản → sâu) kèm đáp án, có câu liên chương
+- [x] CV: xem lại từng trang ảnh slide (cả 8 bài), sửa Q4.10/4.14/4.15 (Inception), Q5.8/5.10/5.14, Q6.6 (Hungarian) theo số liệu trên hình và thêm phụ lục "câu hỏi theo từng hình" (Intro, Image Formation, 3D, TableSegNet)

@@ -239,7 +239,7 @@ Input 32×32 → **C1**: conv 5×5, 6 feature map 28×28 → **S2**: subsampling
 5. (Bản gốc Dalal–Triggs) chuẩn hóa theo **block** chồng lấp.
 
 ### 🟠 L3
-**Q4.10 Vì sao HOG thường dùng với SVM, và MNIST error là bao nhiêu?** [SLIDE: bảng MNIST]
+**Q4.10 Vì sao HOG thường dùng với SVM, và MNIST error là bao nhiêu?** [SLIDE: bảng MNIST] Sai số test trên slide: **1-layer NN 12,0%; …5,0; 4,7; 1,4; LeNet-4 1,1; 0,95; 0,61; 0,23**. Đọc bảng: từ mạng 1 lớp tuyến tính 12% xuống LeNet-4 1,1% → thêm lớp ẩn + conv giảm sai số một bậc. Gradient trong HOG (slide): **gx = I(x+1,y)−I(x−1,y)** (hoặc Sobel 3×3), **gy** tương tự; độ lớn √(gx²+gy²), hướng atan2(gy,gx); chia ô 8×8, histogram 9 bin, chuẩn hóa block 16×16. HOG+SVM: vector chiều cao, ít mẫu, biên lề lớn → SVM phù hợp.
 k-NN 5,0% → 2-layer NN 4,7% → SVM (raw pixel) 1,4% → LeNet-5 0,95% → **SVM + HOG 0,61%** → **MCDNN (Multi-Column DNN) 0,23%**.
 Điểm đáng nói: **HOG+SVM (0,61) thắng LeNet-5 (0,95)** – tức *feature tốt + classifier đơn giản* có thể thắng mạng nông; nhưng *deep và rộng, nhiều cột (MCDNN)* thắng tất cả. Thông điệp của thầy: không có "free lunch"; bản chất là **đặc trưng**.
 
@@ -254,9 +254,9 @@ Nếu chỉ chồng các lớp tuyến tính (conv/FC) thì **cả mạng vẫn 
 
 **Q4.13 "Deep" vs "Shallow", "Domain specific feature" vs "Designed architecture" trong slide?** HOG = đặc trưng *thiết kế theo miền* (shallow: 1–2 tầng xử lý cố định). CNN = *kiến trúc được thiết kế*, đặc trưng sinh từ học (deep). Cùng cấu trúc tổng quát: conv/gradient → phi tuyến → pooling/histogram → classifier.
 
-**Q4.14 Số lớp (depth) quan hệ thế nào với hiệu năng?** [SLIDE "#Layers vs Performance": LeNet-5 → AlexNet → VGGNet → GoogLeNet…] Tổng quát: sâu hơn → sai số ImageNet giảm (AlexNet ~8 lớp, VGG 16–19, GoogLeNet 22, ResNet 152). Nhưng quá sâu khó huấn luyện (vanishing gradient, degradation) → ResNet với skip connection giải quyết.
+**Q4.14 Số lớp (depth) quan hệ thế nào với hiệu năng?** [SLIDE "#Layers vs Performance" – biểu đồ cột ILSVRC top-5 error] Đọc đúng số trên hình: 2010: 28,2 → 2011: 25,8 → **AlexNet 2012: 16,4 (8 lớp)** → 2013: 11,7 → **VGG 2014: 7,3 (19 lớp)** → **GoogLeNet 2014: 6,7 (22 lớp)** → **ResNet 2015: 3,57 (152 lớp)** – vượt mức con người (~5,1). Xu hướng: sâu hơn → sai số giảm. Nhưng cắm thẳng thêm lớp thì khó huấn luyện (vanishing gradient, *degradation*: lưới 56 lớp tệ hơn 20 lớp ngay cả trên train) → ResNet dùng skip connection y=F(x)+x. ⚠️ Thầy hay chỉ vào cột và hỏi: "vì sao 2012 là bước nhảy lớn nhất?" → ReLU, GPU, dropout, dữ liệu ImageNet lớn, data augmentation.
 
-**Q4.15 Receptive field ("Convolution, Reception") là gì?** [SLIDE] Vùng ảnh đầu vào ảnh hưởng đến một neuron. Chồng conv 3×3 liên tiếp làm receptive field tăng dần: hai lớp 3×3 → 5×5, ba lớp → 7×7. Lớp sâu "nhìn" rộng → học khái niệm trừu tượng. Giải thích vì sao VGG thay 5×5/7×7 bằng nhiều 3×3 (ít tham số hơn + thêm phi tuyến).
+**Q4.15 Hình "Convolution, Reception" – Inception module của GoogLeNet là gì?** [SLIDE hình] ⚠️ Đây KHÔNG phải receptive field mà là khối **Inception**: cùng một đầu vào đi qua song song nhánh 1×1, 3×3, 5×5 conv và 3×3 max-pool, rồi **concatenate** theo chiều kênh → mạng tự chọn tỉ lệ scale. Vấn đề: 5×5 trên nhiều kênh rất tốn → chèn **1×1 conv giảm chiều (bottleneck)** trước 3×3/5×5, giảm mạnh tính toán/tham số. GoogLeNet 22 lớp mà ít tham số hơn AlexNet (~5M vs 60M). Câu phụ: receptive field – hai lớp 3×3 → 5×5, ba lớp → 7×7; VGG dùng chồng 3×3 (ít tham số + nhiều phi tuyến hơn 7×7).
 
 **Q4.16 Vì sao CNN tốt hơn fully-connected trên ảnh?** (1) **Chia sẻ trọng số** → ít tham số (kernel 5×5 dùng cho cả ảnh). (2) **Kết nối cục bộ** → phù hợp tính cục bộ của ảnh. (3) **Tính bất biến/tương đương tịnh tiến** (translation equivariance). Ví dụ: ảnh 224×224×3 nối FC với 1000 neuron = ~150 triệu tham số; conv 3×3 chỉ 27 trọng số/filter.
 
@@ -326,7 +326,7 @@ Ma trận: tn, fp, fn, tp; neg = tn+fp; pos = fn+tp; m tổng.
 
 **Q5.7 Integral image tính thế nào?** [SLIDE] ii(x,y) = Σ_{x'≤x, y'≤y} i(x',y'). Tổng hình chữ nhật D qua 4 điểm: **Sum(D) = ii(4) + ii(1) − ii(2) − ii(3)** (4 = góc dưới phải, 1 = góc trên trái, 2/3 = hai góc còn lại). Tính ii bằng một lượt quét: ii(x,y)=i(x,y)+ii(x−1,y)+ii(x,y−1)−ii(x−1,y−1). **Chi phí mỗi đặc trưng Haar không phụ thuộc kích thước** → tính nhanh ở mọi scale.
 
-**Q5.8 Số lượng đặc trưng Haar trong cửa sổ 24×24 và ý nghĩa công thức trong slide?** [SLIDE: "Number of features"] Với tất cả các vị trí, scale, loại (2-, 3-, 4-rectangle) trong 24×24 có **khoảng 160.000+** đặc trưng (slide đưa công thức đếm theo w,h) – nhiều hơn rất nhiều số pixel (576) → biểu diễn *over-complete* → cần **chọn lọc** bằng AdaBoost. Ví dụ trong slide: đặc trưng #1 = vùng mắt (tối) vs má trên (sáng); #2 = mắt vs sống mũi (sáng).
+**Q5.8 Số lượng đặc trưng Haar trong cửa sổ 24×24 và công thức trong slide?** [SLIDE "Number of features" – bảng] Tổng khoảng **117.941** (≈ 1,2·10⁵; không phải 160.000) với các loại theo bảng: **43.200 / 8.464 / 27.600 / 20.736 / …** (2-rect ngang, 2-rect dọc, 3-rect, 4-rect…). Công thức đếm cho một loại hình có X×Y ô cơ sở kích thước w×h: **XY · (W+1−w(X+1)/2) · (H+1−h(Y+1)/2)**. Ý nghĩa: số vị trí theo x nhân số vị trí theo y nhân số kích thước hợp lệ. Hơn 117k ≫ 576 pixel → over-complete → AdaBoost chọn ít đặc trưng tốt. Integral image làm mỗi đặc trưng tính O(1) (4 phép truy cập mỗi hình chữ nhật).
 
 **Q5.9 AdaBoost trong Viola–Jones 3 bước?** [SLIDE: "Boosting Alg. for learning classifiers"]
 Khởi tạo trọng số wᵢ = 1/N (với mẫu dương/âm). Lặp t = 1…T:
@@ -336,7 +336,7 @@ Khởi tạo trọng số wᵢ = 1/N (với mẫu dương/âm). Lặp t = 1…T:
 **Strong classifier**: H(x) = 1 nếu Σ αₜhₜ(x) ≥ ½ Σ αₜ, với αₜ = log(1/βₜ) – bỏ phiếu có trọng số. (Slide dùng wᵢ, eᵢ.)
 
 ### 🟠 L3
-**Q5.10 Vì sao cascade hiệu quả? Phân tích định lượng.** [SLIDE: Detection cascade] Hơn 99,9% cửa sổ trong ảnh là nền. Tầng đầu chỉ dùng 1–2 đặc trưng, có **recall rất cao (~100%)** và false positive vừa phải (~50%), loại nửa số cửa sổ nền gần như miễn phí. Chỉ cửa sổ "đáng nghi" đi tiếp tầng phức tạp hơn. Tổng: FPR = Πfᵢ, DR = Πdᵢ. Ví dụ 10 tầng với fᵢ=0,3 và dᵢ=0,99: FPR=0,3¹⁰≈6·10⁻⁶; DR=0,99¹⁰≈0,90. Thiết kế mỗi tầng: **ưu tiên không bỏ sót** (hạ ngưỡng AdaBoost) rồi chấp nhận FP. Tầng sau huấn luyện bằng các **mẫu nền mà tầng trước nhận sai** (bootstrapping hard negatives).
+**Q5.10 Vì sao cascade hiệu quả? Phân tích bằng số trên slide.** [SLIDE "Detection cascade"] Tầng 1 chỉ **1 đặc trưng**: detection ~100%, false positive ~50%. Tầng ~**5 đặc trưng**: FP 40% (tích lũy 20%). Tầng ~**20 đặc trưng**: FP 10% (tích lũy 2%). Tức tích các tỉ lệ: FPR=Πfᵢ, DR=Πdᵢ. Ý chính: >99,9% cửa sổ là nền nên loại nửa ngay ở tầng rẻ nhất; tầng sau chỉ xử lý cửa sổ còn sống. Mỗi tầng ưu tiên **không bỏ sót** (hạ ngưỡng AdaBoost), tầng sau train bằng hard negatives mà tầng trước nhận sai. Ví dụ: 10 tầng fᵢ=0,3, dᵢ=0,99 → FPR≈6·10⁻⁶, DR≈0,90.
 
 **Q5.11 Vì sao Viola–Jones tốt cho mặt chính diện nhưng kém cho mặt nghiêng/che?** Haar chỉ mã hóa mẫu sáng–tối cố định (mắt tối hơn má) – đúng với mặt chính diện; thay đổi tư thế/ánh sáng làm mẫu sai. Giải pháp: huấn luyện nhiều cascade theo tư thế, hoặc dùng CNN (MTCNN, RetinaFace).
 
@@ -347,7 +347,7 @@ Khởi tạo trọng số wᵢ = 1/N (với mẫu dương/âm). Lặp t = 1…T:
 - **WBF**: **không loại** mà **trộn** các box (từ nhiều mô hình/nhiều dự đoán) thuộc cùng cụm thành một box là *trung bình có trọng số theo confidence* → toạ độ chính xác hơn, hữu ích khi **ensemble** nhiều detector.
 **IoU** = |A∩B| / |A∪B|.
 
-**Q5.14 Huấn luyện một bộ phân loại khuôn mặt (slide "Training a face classifier")?** Tập mặt dương (cắt, căn chỉnh, 24×24) + tập nền âm khổng lồ; chuẩn hóa độ sáng/phương sai; huấn luyện cascade; kiểm tra bằng validation; thêm hard negative mining.
+**Q5.14 Huấn luyện bộ phân loại mặt (slide "Training a face classifier")?** Số liệu slide: **5.000 mặt** (cắt, căn chỉnh 24×24) và **~300 triệu sub-window không phải mặt** lấy từ **9.400 ảnh không chứa mặt**. Lưu ý tỉ lệ cực lệch → vì thế cần cascade + hard negative mining; chuẩn hóa độ sáng/phương sai cửa sổ; validation để chọn ngưỡng từng tầng.
 
 ### 🟡/🟠 R-CNN family
 **Q5.15 Từ sliding window → R-CNN: động lực?** [SLIDE: "General image object detection?"] Sliding window + CNN tốn kém. **Region proposal** (Selective Search ~2000 vùng) thay thế quét mù.
@@ -421,7 +421,7 @@ Mỗi frame: **detector** cho các box → **Kalman filter** dự đoán vị tr
 - *Unmatched track*: giữ một số frame (miss) rồi **xóa** (Remove track). 
 Nhẹ, ~260 Hz (Bewley 2016), chỉ dùng hình học, không dùng ngoại hình.
 
-**Q6.6 Hungarian algorithm giải bài toán gì?** [SLIDE] **Bài toán gán tuyến tính (assignment problem)**: cho ma trận chi phí N×M, tìm hoán vị/ghép cặp 1–1 có **tổng chi phí nhỏ nhất** (hoặc tổng IoU lớn nhất). Độ phức tạp O(n³) (tốt hơn thử mọi hoán vị O(n!)). Slide ghi: *Maximization of IoUs; Minimization of feature vectors distance; minimization of Euclid distances* — đều là các hàm similarity/distance tuỳ chọn ("any similarity/distance function"). Tối đa hóa ⇔ tối thiểu hóa chi phí âm.
+**Q6.6 Hungarian algorithm – giải thích theo hình slide?** [SLIDE: bảng chi phí Alice/Bob/Dora, đồ thị hai phía có trọng số, ma trận detection × tracking] Bài toán gán: N người – M việc, mỗi cặp có chi phí; chọn ghép 1–1 sao cho **tổng chi phí nhỏ nhất**. Đồ thị hai phía: một bên là người, bên kia là việc, cạnh mang trọng số = chi phí. **Khi số hàng ≠ số cột** (số việc nhiều hơn người) thì thêm **cột/hàng giả (dummy) với chi phí lớn (slide dùng 90)** để thành ma trận vuông, nghiệm nào ghép với dummy nghĩa là "không gán". Trong tracking: hàng = tracks dự đoán, cột = detections mới; chi phí = 1−IoU (SORT) hoặc khoảng cách vector đặc trưng (DeepSORT). Cặp nào gán với dummy → detection mới thành track mới / track mất detection. Độ phức tạp O(n³) so với O(n!) vét cạn. Tối đa hóa IoU ⇔ tối thiểu hóa −IoU.
 
 **Q6.7 Kalman filter dùng để làm gì trong tracking?** [SLIDE: "Kalman filter: predicting object's position"] Ước lượng trạng thái (vị trí, vận tốc) từ quan sát nhiễu; **Predict → Correct (Update)** lặp mỗi frame.
 - **Mô hình chuyển động**: x_t = F x_{t−1} + w. Slide viết p(t)=p(t−1)+v·… (⚠️ đúng là p(t)=p(t−1)+**v·Δt**, v hằng → **constant-velocity model**), F = ma trận chuyển trạng thái. 
@@ -641,8 +641,50 @@ Không đổi: khung "trích đặc trưng → phân loại" và sliding window/
 
 ---
 
+## PHỤ LỤC – CÂU HỎI THEO TỪNG HÌNH (thầy hay "giảng hình")
+*(Soạn lại sau khi xem từng trang ảnh slide. Mỗi mục: hình thấy gì → thầy sẽ hỏi gì.)*
+
+### A. Intro & Image Formation
+- **Hình "Why CV is Hard" (PLAYA CERRADA / BEACH CLOSED; ô pixel (213,198,170,**174,88,97**,…); HSV 236/83/123; sân MU)**: máy chỉ thấy ma trận số; một vùng chữ đỏ chỉ là pixel R=174,G=88,B=97. Thầy hỏi: "người đọc bảng hiệu dễ, máy khó ở đâu?" → khoảng cách ngữ nghĩa (semantic gap), ánh sáng, biến dạng, nền phức tạp; ở sân MU, zoom ra thì thành chữ, zoom vào chỉ thấy đốm → phụ thuộc scale/ngữ cảnh.
+- **WORD LENS: Text detection → Character recognition → Language translation**: 3 tác vụ nối tiếp (detect vùng chữ, OCR từng ký tự, dịch). Hỏi: mỗi bước dùng kĩ thuật gì, lỗi lan truyền thế nào?
+- **Image Processing vs Image Analysis (ảnh điều tra dân số 1940)**: processing: ảnh → ảnh (làm sạch, tăng tương phản). Analysis: ảnh → mô tả/bảng thuộc tính (loại form, góc nghiêng, header bảng…).
+- **Taxonomy of topics (sơ đồ 2D "what?" → 3D "where?")**: image formation → image processing/deep learning → recognition, feature detection&matching → image alignment → motion → structure from motion/SLAM → depth → 3D reconstruction → image-based rendering. Hỏi: môn này nằm ở đâu, 5 phần học trong sơ đồ.
+- **Why CV? (environment – percepts – sensors – agent – actions – effectors)**: vòng lặp tác nhân của Russell & Norvig; CV là khối "?" biến percepts thành hiểu biết để hành động. **Visual-semantic alignments**: sinh mô tả câu cho vùng ảnh. **Autonomous vehicle / ADAS**: các cảm biến (long-range radar, lidar, camera, short/medium radar, ultrasonic) và chức năng (phanh khẩn cấp, cảnh báo làn, điểm mù, nhận biển báo…). **Trillion sensor world**: camera chỉ là 1 trong nhiều loại cảm biến.
+- **Physics of light / Visible spectrum / Prism**: ánh sáng khả kiến ~400–700 nm (tím→đỏ); tần số cao ↔ bước sóng ngắn ↔ năng lượng photon cao (E=hν). Lăng kính tán sắc trắng thành 7 màu. Hỏi: vì sao hồng ngoại/tử ngoại không thấy?
+- **Hình Image Formation (light source, surface, pháp tuyến n̂, optics, sensor plane, image plane)**: ánh sáng từ nguồn → phản xạ bề mặt (nhiều tia, phụ thuộc n̂) → thấu kính → cảm biến. Độ sáng pixel phụ thuộc: nguồn sáng, hình học bề mặt, phản xạ (albedo), góc nhìn, đáp ứng cảm biến.
+- **Digital Imaging / colour filter array (Bayer)**: lens → bộ lọc màu (G nhiều gấp đôi R,B vì mắt nhạy với xanh lá) → cảm biến → ADC → demosaic. **Sơ đồ Digital Camera**: Scene radiance → Optics → Aperture → Shutter → Sensor (CCD/CMOS) → Gain (ISO) → ADC → **RAW**; sau đó ISP: Demosaic → Denoise & sharpen → White balance → Gamma/curve → Compress → **JPEG**. Hỏi: tăng ISO thì sao? (khuếch đại cả nhiễu), RAW khác JPEG? (RAW chưa qua ISP, 12–14 bit).
+- **ADC (sóng sin và các cột)**: lấy mẫu theo thời gian/không gian + lượng tử hóa biên độ; tần số lấy mẫu thấp → aliasing; ít mức → banding. Digital vs Analog.
+- **RGB vs HSV (khối lập phương & hình nón + công thức)**: V=max(R,G,B); S=(V−min)/V; H theo nhánh max (60·(G−B)/(V−min) nếu V=R; 120+… nếu V=G; 240+… nếu V=B; +360 nếu H<0). Khối RGB: đỉnh (0,0,0) đen, (1,1,1) trắng, đường chéo xám; các góc R,G,B,C,M,Y. Nón HSV: H = góc, S = bán kính, V = chiều cao. Hỏi: vì sao HSV tách màu tốt hơn?
+- **Colors and Illumination (khối Rubik trong/ngoài nhà; histogram 2D RGB vs HSV)**: cùng ô "xanh dương": cùng ánh sáng → cụm nhỏ gọn; khác ánh sáng → RGB kéo dài thành dải chéo (R,G,B cùng đổi theo độ sáng), còn HSV chủ yếu **kéo dài theo trục V, H gần như cố định** → H bất biến tương đối với chiếu sáng ⇒ phân đoạn màu bằng H dễ hơn. **Practice**: BGR [40 158 16] ↔ HSV [65 229 158] ↔ YCrCb [102 67 93] ↔ LAB [145 71 177] cho ô xanh lá (OpenCV H∈[0,179] nên 65≈130°). Hỏi: đọc ngưỡng cv2.inRange cho màu xanh lá?
+- **Homework: RGB, CMYK, HSV, HSL, YCbCr**: khác nhau & dùng để làm gì (RGB hiển thị cộng màu; CMYK in ấn trừ màu; HSV/HSL trực giác, phân đoạn; YCbCr tách luma/chroma → nén JPEG, **phát hiện da** vì Cb,Cr cụm ổn định). **Automatic Optical Inspection**: kiểm tra bo mạch bằng camera trong công nghiệp.
+
+### B. 3D Reconstruction
+- **3D scanning (đầu tượng trên bàn xoay; quét chó bằng điện thoại)**: scanner chủ động (structured light) vs quét bằng nhiều ảnh. **Photogrammetry**: nhiều ảnh từ nhiều góc → ước lượng vị trí camera + điểm 3D. **Computerized Tomography**: nguồn X-ray quay + đầu dò → các lát cắt (không phải hình dạng bề mặt mà là cấu trúc bên trong).
+- **From Video to Depth (DORN, Chen et al. monocular; DeMoN stereo; Ours)**: ước lượng độ sâu 1 ảnh (monocular) ra bản đồ mờ, stereo/đa khung cho biên rõ hơn; bài báo "Moving camera, moving people" dùng cả chuyển động để ước lượng sâu khi người cũng chuyển động.
+- **Pinhole model (P=(Xw,Yw,Zw), điểm chính (cx,cy), fx, fy, trục quang)**: s[u v 1]ᵀ = K[Xc Yc Zc]ᵀ với K=[[fx,0,cx],[0,fy,cy],[0,0,1]]; s=Zc. Hỏi: ý nghĩa cx,cy (giao điểm trục quang và ảnh), vì sao có hai tiêu cự (pixel không vuông)? **Distortion (ô bàn cờ: no / barrel / pincushion)**: barrel (radial âm) – đường thẳng phình ra ngoài; pincushion – co vào; mô hình hệ số k₁,k₂,k₃ và tangential; hiệu chỉnh bằng bàn cờ (OpenCV calibration).
+- **Stereo Vision 2D (hình tam giác đồng dạng, O₁,O₂, b, f, x₁,x₂, P, Z)**: tam giác đồng dạng → x₁/f = X/Z và x₂/f = (X−b)/Z ⇒ **Z = f·b/(x₁−x₂) = f·b/d**. Câu "Z=Dist(b,f,x₁,x₂), Z=?" trên slide chính là yêu cầu tự suy ra công thức này. Hỏi: d lớn → gần hay xa? baseline b tăng thì sao (độ chính xác xa tốt hơn nhưng khó khớp hơn)?
+- **Binocular stereo (Epipolar line, left/right image, hệ trục XA,YA,ZA/XB,YB,ZB, (uL,vL),(uR,vR))**: điểm ở ảnh trái nằm trên đường epipolar ở ảnh phải → tìm kiếm 2D rút thành 1D.
+- **Rectification (H=H₂H₁, original vs rectified, ví dụ XL=300, XR=250, d=XL−XR=50)**: biến hai ảnh sao cho các đường epipolar thành **ngang, cùng hàng** → so khớp chỉ trên cùng hàng. Hình đường cao tốc: d=300−250=50 px. Công thức: x̂ᵀEx̂′=0, x̂=K⁻¹x ⇒ xᵀFx′=0 với **F=K⁻ᵀ E K′⁻¹** (Faugeras & Luong 1992). F: 3×3, hạng 2, 7 bậc tự do; E dùng toạ độ chuẩn hóa (cần biết K).
+- **8-point algorithm (xₘ′ᵀF xₘ=0; vector f1…f9)**: mỗi cặp điểm cho 1 phương trình tuyến tính trong 9 ẩn, F xác định sai khác tỉ lệ → 8 ẩn → **cần 8 điểm** (câu "Q: Why 8 points?"). Thực tế: giải bằng SVD, ép hạng 2, chuẩn hóa toạ độ (Hartley), dùng RANSAC loại điểm sai. Hình hai bìa đĩa/sách Ramones: các đường màu nối điểm khớp SIFT – các đường gần song song ngang sau rectification.
+- **Disparity map (Left+Right → SAD ∑|I₁(i,j)−I₂(x+i,y+j)| → Disparity map)**: block matching với cửa sổ W; sai số tuyệt đối trung bình thấp nhất ⇒ d. Bản đồ màu: màu nóng (đỏ/cam) = d lớn = gần; xanh = xa. Hỏi: lỗi ở vùng không có texture/che khuất.
+- **Pipeline slide "Stereo rectification for depth maps"**: keypoint detection (SIFT) → keypoint matching → rectification (8 điểm) → disparity map (→ Z=fb/d). **2D vs 3D object detection (Pseudo-LiDAR)**: từ depth map suy ra điểm 3D, rồi detect hộp 3D → ô tô tự lái cần 3D. **Rectified video frames (ảnh anaglyph đỏ/xanh)**: hai khung chồng màu; sau rectification chênh lệch chỉ theo ngang.
+- **3D Reconstruction từ ảnh vệ tinh (input images → volumetric model)**; **Facial landmark & 3D reconstruction (lưới xanh lá, mặt xanh dương)**; **3DDFA full pose**: mô hình hình dạng mặt 3D (3DMM) hồi quy từ 1 ảnh, xử lý góc nghiêng lớn. **UV map completion**: ảnh gốc → 3DDFA → 3D mesh + UV map bị che (self-occluded) → **Attention ResCUNet-GAN** bù phần thiếu → tổng hợp mặt ở mọi tư thế, phục vụ nhận dạng bất biến tư thế.
+
+### C. TableSegNet – hình & số liệu
+- **Semantic vs instance (cừu, cỏ, đường)**: classification+localization (1 hộp), object detection (nhiều hộp Sheep1/2/3), **semantic seg** (gán nhãn pixel, cừu chung 1 lớp – ô đỏ trên slide), instance seg (tách từng cừu).
+- **Encoder-Decoder (SegNet)**: conv+BN+ReLU, pooling (lưu pooling indices) → upsampling bằng indices → softmax. **PSPNet**: pyramid pooling 4 tỉ lệ → conv → upsample → concat với feature gốc. **Hierarchical multi-scale attention**: trunk + seg + attention ở scale 1,2,3; trộn α và (1−α).
+- **Detection-Segmentation (Mask R-CNN = Faster R-CNN + FCN)**: RoIAlign, nhánh class/box và nhánh mask. **Fast sliding window (selective search region proposals)**.
+- **ICDAR 2019 table detection**: bảng kết quả IoU@0.6/0.7: TableRadar F1 0,9697/0,9599; NLP-PAL 0,9728/0,9616; Lenovo Ocean 0,9097/0,8999; của thầy "Recall, Precision, F1: 0,8953, 0,9437, **0,9189**". Hình đỏ/xanh: mask dự đoán cho vùng bảng, viền xanh = bảng.
+- **Problem 1: Instance seg vs object detection**: Object detection cho hộp chữ nhật chồng lấn lên nhau, còn bảng gần nhau/liền kề → mask gộp lại ⇒ cần lớp **table-border** (3 lớp: table, table-border, background) để tách bảng liền kề (**label augmentation**).
+- **Problem 2: Transfer learning quá nặng**: CascadeTabNet dùng HRNetV2p_W32 **45 triệu tham số**; DeCNN dùng Deformable ResNet-101 **29,4 triệu**; TableSegNet chỉ **8,1 triệu** và train từ đầu.
+- **Kiến trúc TableSegNet**: đường **detection (2 lớp, 6 conv blocks)** ở độ phân giải thấp + đường **refinement (3 conv blocks)** ghép feature độ phân giải cao, đầu ra segmentation 3 lớp; có **aux output**. Block thường 3×3 conv ×2 + 2×2 pool vs block **wide**: 3 nhánh 3×3, 3×7… (7×3, 3×3, 3×7) concat → 1×1 conv → pool.
+- **Ablation (8,103,717 tham số; F1 0,8744)**: bỏ refinement path → 7,595,141 tham số, F1 0,8679; bỏ table-border class → 8,103,428, F1 0,8453 (tụt nhiều nhất, vì bảng liền kề dính nhau); bỏ wide conv → 4,143,397, F1 0,8495. ⇒ mỗi thành phần đều đóng góp; border class và wide kernel quan trọng nhất. **Độ đo**: WAvg.F1 = Σᵢ IoUᵢ·F1@IoUᵢ / Σᵢ IoUᵢ, i=1..4 (IoU 0,6–0,9), IoU = diện tích giao/hợp.
+- **ICDAR 2019 vs others**: TableSegNet (train ICDAR19 Extended) WAvg.F1 **0,933**, so với TableRadar 0,940, NLP-PAL 0,927, CascadeTabNet 0,901, Cascade mask R-CNN 0,918. **ICDAR 2013**: tổng 156 bảng; TableSegNet recall 0,9793, precision 0,9808, F1 0,9800, tìm đủ 149 bảng hoàn chỉnh (so FineReader 142, OmniPage 141…). **Lỗi ICDAR 2013**: 1 detect sai (wrongly), 4 detect một phần (partly) – thường bảng có biểu đồ/ảnh bên cạnh. **Future work**: table *recognition* (cấu trúc hàng/cột → Excel/CSV/Sheets). **Source code**: GitHub DungDuc/TableSegNet (Colab notebook).
+
+---
+
 ## GHI CHÚ ÔN TẬP
 - **Slide chỉ có hình, thầy sẽ nói bằng lời**: Haar features & integral image, Weighted Boxes Fusion, FCOS, YOLOv8 structure, Kalman equations, optical flow assumption, 8-point algorithm, rectification, 3DDFA/UV map. Đọc lại các mục đó thật kĩ.
 - Các câu **"Q:" ngay trên slide** (ví dụ "Q: Why 8 points?", "Homework: RGB, CMYK, HSV, HSL, YCbCr – What are the differences? Why are they useful?") là chắc chắn được hỏi.
 - Nếu không nhớ công thức, hãy **giải thích trực giác + ví dụ** trước, rồi mới nêu công thức: thầy chấm hiểu, không chấm thuộc.
-- Số liệu cụ thể (độ chính xác, số tham số) trong slide: MNIST (5,0/4,7/1,4/0,95/0,23/0,61), LeNet C3 1.516 vs 2.4xx, TableSegNet 8,1M, F1 0,9189.
+- Số liệu cụ thể (độ chính xác, số tham số) trong slide: MNIST (12,0 [1-layer NN]/5,0/4,7/1,4/1,1 [LeNet-4]/0,95/0,61/0,23), ILSVRC top-5 (28,2/25,8/16,4/11,7/7,3/6,7/3,57), LeNet C3 1.516 vs 2.4xx, TableSegNet 8,1M, F1 0,9189.
