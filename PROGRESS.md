@@ -17,3 +17,6 @@
 
 ## Đang làm / Chưa làm
 - [ ] Chạy code (Python/SQL) trên bản online — hiện chỉ chạy được khi mở local bằng `python3 server.py`
+
+### 2026-12-08
+- [x] Môn **Computer Vision (CV)**: đọc 8 slide, soạn `CV/CV_ORAL_TEST.md` – bộ câu hỏi vấn đáp 4 tầng (cơ bản → sâu) kèm đáp án, có câu liên chương
