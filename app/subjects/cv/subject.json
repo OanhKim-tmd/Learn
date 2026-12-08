@@ -1,0 +1,1 @@
+{"id": "cv", "title": "Computer Vision", "emoji": "👁️", "color": "mint", "tagline": "Oral-exam question bank: from basics to the deepest lecturer questions, figure by figure.", "code": "python", "focus": "oral", "order": ["cv-intro", "cv-color", "cv-local", "cv-recog", "cv-detect", "cv-track", "cv-3d", "cv-table", "cv-cross"]}

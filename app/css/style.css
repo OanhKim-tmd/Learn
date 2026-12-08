@@ -363,3 +363,5 @@ pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
 .tab.theory:hover { color: var(--ink); }
 .tab.theory.on { background: var(--accent); color: #fff; border-style: solid; }
 .tabs .tab:nth-child(2) + .tab.theory { margin-left: 14px; }
+.otags { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; } .otag { font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--accent-l); border: 1px solid var(--line); }
+.oans p { margin: 6px 0; } .oans ul, .oans ol { margin: 6px 0 6px 20px; } .oq .toolrow { margin-top: 8px; }

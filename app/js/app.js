@@ -28,9 +28,11 @@
   function confetti() { const em = ['🌸', '⭐', '💖', '✨', '🍓', '🎀', '🌈']; for (let i = 0; i < 26; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.textContent = em[i % em.length]; c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .6 + 's'; c.style.fontSize = 1 + Math.random() + 'rem'; document.body.appendChild(c); setTimeout(() => c.remove(), 3000); } }
   function setTheme(t) { S.theme = t; document.documentElement.dataset.theme = t === 'dark' ? 'dark' : ''; $('#btn-theme').textContent = t === 'dark' ? '☀️' : '🌙'; save(); }
   const FOCUS = () => CUR && CUR.focus === 'code';
-  const defTab = (L) => (FOCUS() ? (L.paper && L.paper.length ? 'paper' : 'code') : 'learn');
+  const ORAL = () => CUR && CUR.focus === 'oral';
+  const defTab = (L) => (ORAL() ? 'oral' : FOCUS() ? (L.paper && L.paper.length ? 'paper' : 'code') : 'learn');
   function paperFrac(L) { const P = L.paper || []; return P.length ? P.filter((i) => (S.paper || {})[CUR.id + '/' + L.id + '/' + i.id]).length / P.length : 0; }
   function lessonPct(L) {
+    if (ORAL()) { const O = L.oral || []; return O.length ? Math.round(O.filter((i) => (S.oral || {})[CUR.id + '/' + L.id + '/' + i.id] === 2).length / O.length * 100) : 0; }
     if (CUR && CUR.focus === 'code') { const p = LP(L.id); const c = Object.values(p.code).filter(Boolean).length / Math.max(1, L.code.length); return Math.round(((L.paper && L.paper.length ? (c + paperFrac(L)) / 2 : c)) * 100); }
     return lessonPctOld(L);
   }
@@ -60,7 +62,7 @@
     if (!CUR) return renderPicker();
     paintPills();
     const L = CUR.lessons.find((x) => x.id === id);
-    if (page === 'exam') renderExam(); else if (page === 'lesson' && L) renderLesson(L, tab || defTab(L)); else renderHome();
+    if (page === 'exam') (ORAL() ? renderMockOral() : renderExam()); else if (page === 'lesson' && L) renderLesson(L, tab || defTab(L)); else renderHome();
   }
   window.addEventListener('hashchange', route);
 
@@ -72,7 +74,7 @@
       <div class="pgrid">${SUBJECTS.map((s) => { const n = s.lessons.length, sv = CUR; CUR = s; const avg = n ? Math.round(s.lessons.reduce((a, l) => a + lessonPct(l), 0) / n) : 0; CUR = sv; return `
       <a class="scard c-${s.color}" href="#/s/${s.id}/">
         <div class="sem">${s.emoji}</div><h2>${esc(s.title)}</h2><p>${esc(s.tagline)}</p>
-        <div class="meta"><span>📚 ${n} lessons</span><span>🖼️ ${s.lessons.reduce((a, l) => a + l.slideCount, 0)} slides</span><span>💻 ${s.code === 'sql' ? 'SQL' : 'Python'} lab</span></div>
+        <div class="meta"><span>📚 ${n} lessons</span>${s.focus === 'oral' ? `<span>🎤 ${s.lessons.reduce((a, l) => a + (l.oral || []).length, 0)} oral questions</span>` : `<span>🖼️ ${s.lessons.reduce((a, l) => a + l.slideCount, 0)} slides</span><span>💻 ${s.code === 'sql' ? 'SQL' : 'Python'} lab</span>`}</div>
         <div class="bar"><i style="width:${avg}%"></i></div><span class="go">${avg ? 'Continue · ' + avg + '%' : 'Start learning'} →</span></a>`; }).join('')}</div></section>`;
   }
   function renderHome() {
@@ -88,10 +90,11 @@
         <p>${FOCUS() ? 'Code-first: practise handwritten exam questions and run SQL in the live lab. Theory notes, slides and flashcards are still there, in the last tabs.' : 'Learn step by step: clear explanations, every slide explained, flashcards, quizzes, a live code lab and paper-exam practice.'}</p>
         <div class="stat-row">
           <div class="stat"><b>${total}</b><span>Lessons</span></div>
-          <div class="stat"><b>${LS.reduce((a, l) => a + l.slideCount, 0)}</b><span>Slides explained</span></div>
-          <div class="stat"><b>${LS.reduce((a, l) => a + l.code.length, 0)}</b><span>Code exercises</span></div>
+          ${ORAL() ? `<div class="stat"><b>${LS.reduce((a, l) => a + (l.oral || []).length, 0)}</b><span>Oral questions</span></div>` : `<div class="stat"><b>${LS.reduce((a, l) => a + l.slideCount, 0)}</b><span>Slides explained</span></div>
+          <div class="stat"><b>${LS.reduce((a, l) => a + l.code.length, 0)}</b><span>Code exercises</span></div>`}
           <div class="stat"><b>${done}/${total}</b><span>Completed</span></div>
         </div>
+        ${ORAL() ? `<p style="margin-top:18px"><a class="btn green" style="text-decoration:none;display:inline-block" href="${H('exam/')}">🎤 Mock oral exam →</a></p>` : ''}
         ${CUR.lessons.some((l) => l.paper) ? `<p style="margin-top:18px"><a class="btn green" style="text-decoration:none;display:inline-block" href="${H('exam/')}">✍️ Paper exam practice →</a></p>` : ''}
         ${nextL ? `<p style="margin-top:18px"><a class="btn" style="text-decoration:none;display:inline-block" href="${H('lesson/' + nextL.id + '/' + defTab(nextL))}">${avg ? 'Continue' : 'Start'}: ${nextL.emoji} ${esc(nextL.title)} →</a></p>` : ''}
       </div>
@@ -102,20 +105,20 @@
       <a class="lcard c-${l.color} fade" href="${H('lesson/' + l.id + '/' + defTab(l))}">
         <span class="num">${esc(l.num)}</span><div class="em">${l.emoji}</div>
         <h3>${esc(l.title)}</h3><p>${esc(l.summary)}</p>
-        <div class="meta"><span>🖼️ ${l.slideCount} slides</span><span>⏱️ ${l.minutes} min</span><span>💻 ${l.code.length} labs</span></div>
+        <div class="meta">${ORAL() ? `<span>🎤 ${(l.oral || []).length} questions</span><span>⏱️ ${l.minutes} min</span>` : `<span>🖼️ ${l.slideCount} slides</span><span>⏱️ ${l.minutes} min</span><span>💻 ${l.code.length} labs</span>`}</div>
         <div class="bar"><i style="width:${p}%"></i></div></a>`; }).join('')}</div>
     <p class="empty">Made with 💖 — tip: use <b>← →</b> arrow keys in the slide walkthrough.</p>`;
   }
 
   /* ---------------- lesson shell ---------------- */
-  const TABS = [['learn', '📖 Learn'], ['slides', '🖼️ Slide by slide'], ['cards', '🃏 Flashcards'], ['mcq', '✅ MCQ'], ['quiz', '🎯 Quick quiz'], ['code', '💻 Code lab'], ['paper', '✍️ Paper']];
+  const TABS = [['oral', '🎤 Oral questions'], ['learn', '📖 Learn'], ['slides', '🖼️ Slide by slide'], ['cards', '🃏 Flashcards'], ['mcq', '✅ MCQ'], ['quiz', '🎯 Quick quiz'], ['code', '💻 Code lab'], ['paper', '✍️ Paper']];
   let cleanup = null;
   function renderLesson(L, tab) {
     if (cleanup) { cleanup(); cleanup = null; }
     document.title = L.emoji + ' ' + L.title + ' · Cozy Campus';
     const p = LP(L.id);
-    const done = { paper: paperDone(L), learn: p.learn, slides: p.walk, cards: p.cards, mcq: p.mcq, quiz: p.quiz, code: Object.values(p.code).filter(Boolean).length >= L.code.length };
-    let TB = TABS.filter(([k]) => k !== 'paper' || (L.paper && L.paper.length));
+    const done = { oral: lessonPct(L) >= 100, paper: paperDone(L), learn: p.learn, slides: p.walk, cards: p.cards, mcq: p.mcq, quiz: p.quiz, code: Object.values(p.code).filter(Boolean).length >= L.code.length };
+    let TB = TABS.filter(([k]) => (ORAL() ? k === 'oral' : k !== 'oral') && (k !== 'paper' || (L.paper && L.paper.length)));
     if (FOCUS()) { const first = ['paper', 'code']; TB = [...first.map((k) => TB.find((t) => t[0] === k)).filter(Boolean), ...TB.filter((t) => !first.includes(t[0]))]; }
     app.innerHTML = `
       <div class="c-${L.color}">
@@ -125,7 +128,7 @@
       <nav class="tabs">${TB.map(([k, n]) => `<a class="tab ${k === tab ? 'on' : ''} ${FOCUS() && !['paper', 'code'].includes(k) ? 'theory' : ''}" href="${H('lesson/' + L.id + '/' + k)}" style="text-decoration:none">${n}${done[k] ? '<i class="dot"></i>' : ''}</a>`).join('')}</nav>
       <div id="view" class="fade"></div></div>`;
     const v = $('#view');
-    const fn = { learn: viewLearn, slides: viewSlides, cards: viewCards, mcq: viewMCQ, quiz: viewQuiz, code: viewCode, paper: viewPaper }[tab] || viewLearn;
+    const fn = { oral: viewOral, learn: viewLearn, slides: viewSlides, cards: viewCards, mcq: viewMCQ, quiz: viewQuiz, code: viewCode, paper: viewPaper }[tab] || (ORAL() ? viewOral : viewLearn);
     fn(L, v);
   }
 
@@ -339,6 +342,68 @@
     list(); paint();
   }
 
+
+
+  /* ---------------- oral questions ---------------- */
+  const LV = { 1: ['🟢', 'Basics'], 2: ['🟡', 'Mechanism'], 3: ['🟠', 'Why?'], 4: ['🔴', 'Deep'] };
+  const TG = { SLIDE: '🖼️ On the slide', LECTURER: '🗣️ Lecturer explains', WARNING: '⚠️ Careful', FIGURE: '📷 Figure' };
+  const OS = () => (S.oral = S.oral || {});
+  const OK = (L, it) => CUR.id + '/' + L.id + '/' + it.id;
+  const md = (t) => esc(t || '').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+    .split(/\n{2,}/).map((blk) => {
+      const ls = blk.split('\n');
+      if (ls.length > 1 && ls.every((l) => /^\s*\|/.test(l))) { const rows = ls.filter((l) => !/^\s*\|[\s:|-]+\|?\s*$/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())); return '<table class="tbl">' + rows.map((r, i) => '<tr>' + r.map((c) => (i ? '<td>' : '<th>') + c + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>'; }
+      if (ls.every((l) => /^\s*[-•] /.test(l))) return '<ul>' + ls.map((l) => '<li>' + l.replace(/^\s*[-•] /, '') + '</li>').join('') + '</ul>';
+      if (ls.every((l) => /^\s*\d+[.)] /.test(l))) return '<ol>' + ls.map((l) => '<li>' + l.replace(/^\s*\d+[.)] /, '') + '</li>').join('') + '</ol>';
+      return '<p>' + ls.join('<br>') + '</p>';
+    }).join('');
+  function oralCard(L, it, o) {
+    o = o || {}; const key = OK(L, it);
+    const d = el(`<article class="pq oq fade"><header><span class="ptype t-explain">${LV[it.level][0]} ${LV[it.level][1]}</span><h3>${o.num ? esc(o.num) + '. ' : ''}${esc(it.q)}</h3></header>
+      <div class="otags">${(it.tags || []).map((t) => `<span class="otag">${TG[t] || t}</span>`).join('')}</div>
+      <div class="toolrow"><button class="btn sm" data-a="show">👁 Reveal answer</button><span class="pscore"></span></div><div class="pans"></div></article>`);
+    const paint = () => { const v = OS()[key]; d.querySelector('.pscore').textContent = v === 2 ? '✅ I know it' : v === 1 ? '🔁 Review again' : ''; };
+    d.addEventListener('click', (e) => {
+      const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+      if (a === 'show') { e.target.disabled = true; d.querySelector('.pans').innerHTML = `<div class="pexp oans">${md(it.a)}</div><div class="toolrow"><button class="btn green sm" data-a="2">✅ I could answer this</button><button class="btn ghost sm" data-a="1">🔁 Need to review</button></div>`; }
+      if (a === '1' || a === '2') { const first = !OS()[key]; OS()[key] = +a; save(); paint(); if (first && a === '2' && !o.mock) addXP(5); if (o.onScore) o.onScore(); }
+    });
+    paint(); return d;
+  }
+  function viewOral(L, v) {
+    const items = L.oral || []; let lv = 0, st = 'all';
+    const cnt = () => items.filter((i) => OS()[OK(L, i)] === 2).length;
+    v.innerHTML = `<div class="panel"><h2><span class="e">🎤</span>Oral practice</h2>
+      <p>Say your answer <b>out loud first</b>, then reveal and compare. Mark what you could really answer. Tiers go from basics to the deep questions that only people who attended the lectures can answer.</p>
+      <div class="stat-row"><div class="stat"><b>${items.length}</b><span>Questions</span></div><div class="stat"><b id="ogot">0</b><span>Known</span></div></div>
+      <div class="chipbox" id="olv"></div><div class="chipbox" id="ost"></div></div><div id="olist"></div>`;
+    const chips = () => {
+      $('#olv').innerHTML = [0, 1, 2, 3, 4].map((n) => `<button class="chip ${n === lv ? 'sel' : ''}" data-l="${n}">${n ? LV[n][0] + ' ' + LV[n][1] : 'All tiers'}</button>`).join('');
+      $('#ost').innerHTML = [['all', 'All'], ['todo', 'Not yet known'], ['fig', '📷 Figures only']].map(([k, n]) => `<button class="chip ${k === st ? 'sel' : ''}" data-s="${k}">${n}</button>`).join('');
+    };
+    const list = () => { const box = $('#olist'); box.innerHTML = ''; $('#ogot').textContent = cnt();
+      items.filter((i) => (!lv || i.level === lv) && (st === 'all' || (st === 'todo' && OS()[OK(L, i)] !== 2) || (st === 'fig' && (i.tags || []).includes('FIGURE')))).forEach((i) => box.appendChild(oralCard(L, i, { num: i.n, onScore: () => { $('#ogot').textContent = cnt(); $$tabdot(); } })));
+      if (!box.children.length) box.innerHTML = '<p class="empty">Nothing here 🎉</p>'; };
+    $('#olv').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { lv = +b.dataset.l; chips(); list(); } };
+    $('#ost').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { st = b.dataset.s; chips(); list(); } };
+    chips(); list();
+  }
+  function renderMockOral() {
+    document.title = 'Mock oral · ' + CUR.title;
+    const LS = CUR.lessons; let sel = new Set(LS.map((l) => l.id));
+    app.innerHTML = `<div class="crumbs"><a href="#/">🏠 Subjects</a> › <a href="${H('')}">${esc(CUR.title)}</a> › Mock oral</div>
+      <div class="panel"><h2><span class="e">🎤</span>Mock oral exam</h2><p>The examiner starts easy and goes deeper: you get questions in order from tier 🟢 to 🔴, from the chapters you pick. Answer aloud, reveal, self-mark.</p>
+      <h4>Chapters</h4><div class="chipbox" id="xl">${LS.map((l) => `<button class="chip sel" data-id="${l.id}">${l.emoji} ${esc(l.title)}</button>`).join('')}</div>
+      <label>Questions <select id="xn"><option>8</option><option selected>12</option><option>20</option></select></label> <button class="btn" id="xgo">▶ Start</button></div><div id="xq"></div>`;
+    $('#xl').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id); b.classList.toggle('sel'); };
+    $('#xgo').onclick = () => {
+      const n = +$('#xn').value, pick = [];
+      for (let lv = 1; lv <= 4; lv++) { const pool = shuffle(LS.filter((l) => sel.has(l.id)).flatMap((l) => (l.oral || []).filter((i) => i.level === lv && !(i.tags || []).includes('FIGURE')).map((i) => [l, i]))); pick.push(...pool.slice(0, Math.ceil(n / 4))); }
+      if (!pick.length) return toast('Pick at least one chapter');
+      const box = $('#xq'); box.innerHTML = ''; pick.slice(0, n).forEach(([l, i], k) => box.appendChild(oralCard(l, i, { num: 'Q' + (k + 1), mock: true })));
+      box.scrollIntoView({ behavior: 'smooth' });
+    };
+  }
 
   /* ---------------- paper exam practice ---------------- */
   const PT = { write: 'Write', complete: 'Complete', trace: 'Trace', debug: 'Debug', explain: 'Explain', design: 'Design', short: 'Short answer', calc: 'Calculate', convert: 'Convert' };
